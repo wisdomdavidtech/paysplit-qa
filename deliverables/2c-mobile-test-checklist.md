@@ -1,4 +1,6 @@
-# Mobile App: Manual Smoke Checklist (Android APK)
+# PaySplit · Deliverable 2c: Mobile Test Checklist (Android)
+
+*Part of the [PaySplit QA deliverables](../README.md#deliverables).*
 
 **Why manual:** the mobile app uses the **same backend API** as the web app, and every business rule (allocation, KYC gating, authorization, idempotency) is enforced and tested at the API layer by the automated suite. On mobile, the remaining risks are **client-side**: token storage, error and offline handling, layout, and whether the app shows the right numbers. A 30-minute manual pass on a real device covers those well. Automating it (Appium or Maestro) isn't worth it inside a 3-day timebox with no emulator in the toolchain.
 

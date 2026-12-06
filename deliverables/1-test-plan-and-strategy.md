@@ -1,4 +1,6 @@
-# PaySplit: Test Strategy & Test Plan
+# PaySplit · Deliverable 1: Test Plan and Strategy
+
+*Part of the [PaySplit QA deliverables](../README.md#deliverables).*
 
 | | |
 |---|---|
@@ -7,7 +9,7 @@
 | **Requirements baseline** | PRD v1.2, Project Scope v0.1, QA Role Brief v0.1, OpenAPI contract at `/docs-json` |
 | **Author / role** | QA Engineer (Talent Nation PaySplit assessment) |
 | **Timebox** | 3 days |
-| **Status** | Executed. Results are in [04-test-summary-report.md](04-test-summary-report.md) |
+| **Status** | Executed. Results are in [4b-test-summary-report.md](4b-test-summary-report.md) |
 
 ---
 
@@ -33,7 +35,7 @@ PaySplit moves people's salaries automatically, so the cost of failure isn't eve
 | 8 | **Admin portal** (FR-29 to FR-33) | Operational visibility, test pay-ins. | Functional, light |
 | 9 | **Notifications and email** (FR-24): in-app notices and transactional emails, sent once, without leaking secrets | Users rely on them as proof of money movement; scope §6 says they are graded | Automated, reading the test users' real inboxes |
 | 10 | **Web UI** critical journeys | Users experience the product here. | Smoke automation and exploratory |
-| 11 | **Mobile app** | Same API as web. | Manual smoke checklist ([06](06-mobile-smoke-checklist.md)) |
+| 11 | **Mobile app** | Same API as web. | Manual smoke checklist ([mobile checklist](2c-mobile-test-checklist.md)) |
 
 ### 2.2 Out of scope, and why
 
@@ -115,7 +117,7 @@ All business rules (allocation, gating, authorization) are enforced in the backe
 - **Email codes** are read from disposable **mail.tm** inboxes through its API. No personal email is involved.
 - **KYC** uses the provider's sandbox BVN `22222222222` (confirmed from the admin view's masked IDs) and a **synthetic generated image** for liveness. No real face or identity document is ever uploaded.
 - **Money** comes only from the documented dev endpoint `POST /salary-account/simulate-credit`. No real funds exist.
-- **Test accounts (how many, and why)**: tests share an account wherever they only read or only try things that are refused (for example, the 44 rule-validation tests use one account per worker). A test gets its own new account only when it needs a state no other test may have touched: the first salary of a pay cycle (a second one is handled differently, see BUG-002), a KYC step that can't be undone, a deliberately exhausted identity-attempt limit, a password change, a logout, or a signup. Shared accounts are **reused across runs**: every test account has the same test password, so the suite logs in to existing accounts from a pool (`src/pool.ts`, refreshed with `npx tsx scripts/account-pool.ts`) and signs up a new one only when no existing account fits. A full run still creates about 30 accounts, one for each test that needs a never-used state; all are named "Qa Tester" with `psqa…` emails. Accounts can't be deleted (observation O-11), so the full suite is run sparingly and single tests are run while developing.
+- **Test accounts (how many, and why)**: tests share an account wherever they only read or only try things that are refused (for example, the 44 rule-validation tests use one account per worker). A test gets its own new account only when it needs a state no other test may have touched: the first salary of a pay cycle (a second one is handled differently, see BUG-002), a KYC step that can't be undone, a deliberately exhausted identity-attempt limit, a password change, a logout, or a signup. Shared accounts are **reused across runs**: every test account has the same test password, so the suite logs in to existing accounts from a pool (`src/pool.ts`, refreshed with `npx tsx scripts/account-pool.ts`) and signs up a new one only when no existing account fits. A full run still creates about 34 accounts, one for each test that needs a never-used state; all are named "Qa Tester" with `psqa…` emails. Accounts can't be deleted (observation O-11), so the full suite is run sparingly and single tests are run while developing.
 - **Beneficiary accounts**: three Access Bank account numbers (0123456789, 1234567890, 0690000032). The account lookup turned out to be a **live** bank name enquiry, so these are real people's accounts. Payments are simulated, so nothing is ever sent to them, but the names the lookup returns are real personal data: they are redacted in every report and screenshot, and never stored in the repository (observation O-9).
 - Amounts are always in **kobo** (integer minor units), mirroring the API.
 - The environment is shared with other people. Their data is never modified, and personal data seen in admin views is **never copied into deliverables**.
@@ -139,7 +141,7 @@ All business rules (allocation, gating, authorization) are enforced in the backe
 | Web app | `https://paysplit-dev-fe-14573850302.europe-west1.run.app` |
 | Admin app | `https://paysplit-admin-fe-dev-14573850302.europe-west2.run.app` |
 | Mobile | Android APK (manual) |
-| Automation | Playwright Test 1.49 + TypeScript, Node 24 (see [05-tool-choice.md](05-tool-choice.md)) |
+| Automation | Playwright Test 1.49 + TypeScript, Node 24 (see [5-tool-choice-writeup.md](5-tool-choice-writeup.md)) |
 | Email | mail.tm disposable inboxes |
 | Client OS | Windows 11; Chromium |
 
@@ -199,10 +201,10 @@ Severity and priority are set **separately**. A Low-severity issue can still be 
 
 | # | Deliverable | Location |
 |---|---|---|
-| 1 | Test strategy / plan (this document) | `docs/01-test-strategy.md` |
-| 2 | Test-case set | `docs/02-test-cases.md` |
+| 1 | Test strategy / plan (this document) | `1-test-plan-and-strategy.md` |
+| 2 | Test-case set | `2-test-cases.md` |
 | 3 | Automated test repository | `tests/`, `src/` (run with `npm test`) |
-| 4 | Bug reports | `docs/03-bug-reports.md` and `evidence/` |
-| 5 | Test summary report and quality verdict | `docs/04-test-summary-report.md` |
-| 6 | Tool-choice writeup | `docs/05-tool-choice.md` |
-| 7 | Mobile manual smoke checklist | `docs/06-mobile-smoke-checklist.md` |
+| 4 | Bug reports | `4a-bug-reports.md` and `evidence/` |
+| 5 | Test summary report and quality verdict | `4b-test-summary-report.md` |
+| 6 | Tool-choice writeup | `5-tool-choice-writeup.md` |
+| 7 | Mobile manual smoke checklist | `2c-mobile-test-checklist.md` |

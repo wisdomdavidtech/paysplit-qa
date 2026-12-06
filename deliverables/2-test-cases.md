@@ -1,12 +1,14 @@
-# PaySplit: Test Cases
+# PaySplit · Deliverable 2: Test Cases
+
+*Part of the [PaySplit QA deliverables](../README.md#deliverables).*
 
 | | |
 |---|---|
 | **Scope** | API (business rules, security, money), web and admin UI smoke, manual exploratory checks, mobile checklist |
 | **Automated cases** | 135 (119 API, 16 browser), plus one data-setup step for the browser tests. Source of truth: the test titles in `tests/` |
-| **Manual cases** | 11 exploratory checks (§5) + 20 mobile checks ([06-mobile-smoke-checklist.md](06-mobile-smoke-checklist.md)) |
-| **Latest results** | [02b-automated-run-results.md](02b-automated-run-results.md) (generated from the run, never typed by hand) |
-| **Bugs** | [03-bug-reports.md](03-bug-reports.md) |
+| **Manual cases** | 11 exploratory checks (§5) + 20 mobile checks ([2c-mobile-test-checklist.md](2c-mobile-test-checklist.md)) |
+| **Latest results** | [2b-automated-test-results.md](2b-automated-test-results.md) (generated from the run, never typed by hand) |
+| **Bugs** | [4a-bug-reports.md](4a-bug-reports.md) |
 
 ## 1. How to read this document
 
@@ -226,9 +228,9 @@ Executed by hand during the session-based exploratory charters (strategy §5.4).
 
 | ID | Check | Result | Notes / evidence |
 |---|---|---|---|
-| M-01 | Web: press Run Now twice after the automatic split (brief example) | ❌ Fail | BUG-001. [Screenshot](../evidence/BUG-001-web-split-rules-allocated-twice.jpg) |
-| M-02 | Web: content of the Run Now confirmation dialog | ❌ Fail | BUG-014. [Screenshot](../evidence/BUG-001-run-now-dialog-splits-whole-balance.jpg) |
-| M-03 | Admin: user detail tabs show the user's data with masking | ✅ Pass (masking) / ❌ no run history | BUG-012. [Screenshot](../evidence/BUG-001-admin-split-tab-double-allocation.jpg) |
+| M-01 | Web: press Run Now twice after the automatic split (brief example) | ❌ Fail | BUG-001. [Screenshot](evidence/BUG-001-web-split-rules-allocated-twice.jpg) |
+| M-02 | Web: content of the Run Now confirmation dialog | ❌ Fail | BUG-014. [Screenshot](evidence/BUG-001-run-now-dialog-splits-whole-balance.jpg) |
+| M-03 | Admin: user detail tabs show the user's data with masking | ✅ Pass (masking) / ❌ no run history | BUG-012. [Screenshot](evidence/BUG-001-admin-split-tab-double-allocation.jpg) |
 | M-04 | Admin: "Forgot password" link | ❌ Fail | BUG-004 |
 | M-05 | Web: Transactions page filters, statement period and formats | ❌ Fail | BUG-020, BUG-015 |
 | M-06 | Web: transaction detail fields vs FR-23 | ❌ Fail | BUG-021 |
@@ -240,4 +242,4 @@ Executed by hand during the session-based exploratory charters (strategy §5.4).
 
 ## 6. Mobile
 
-The Android app uses the same API, so its business rules are covered above. Client-side checks are in [06-mobile-smoke-checklist.md](06-mobile-smoke-checklist.md) (MOB-01 to MOB-20), to be run on a physical device.
+The Android app uses the same API, so its business rules are covered above. Client-side checks are in [2c-mobile-test-checklist.md](2c-mobile-test-checklist.md) (MOB-01 to MOB-20), to be run on a physical device.

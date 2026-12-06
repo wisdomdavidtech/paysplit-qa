@@ -1,11 +1,13 @@
-# PaySplit: Test Summary Report
+# PaySplit · Deliverable 4b: Test Summary Report and Quality Verdict
+
+*Part of the [PaySplit QA deliverables](../README.md#deliverables).*
 
 | | |
 |---|---|
 | **Product / build** | PaySplit shared dev environment: API `PaySplit API 1.0`, web app, admin app (Android app: manual checklist only) |
 | **Test window** | 5 to 7 December 2026 (3-day timebox) |
 | **Basis** | PRD v1.2, Project Scope v0.1, QA Role Brief v0.1, OpenAPI contract |
-| **Plan** | [01-test-strategy.md](01-test-strategy.md) |
+| **Plan** | [1-test-plan-and-strategy.md](1-test-plan-and-strategy.md) |
 | **Author** | QA Engineer, Talent Nation PaySplit assessment |
 
 ---
@@ -29,14 +31,14 @@ The foundations are much better than the verdict suggests. Access control, KYC g
 |---|---|---|
 | API | Automated (Playwright + TypeScript): business rules, money invariants, concurrency, security, notifications and email | 119 cases |
 | Web and admin UI | Automated smoke + manual exploratory checks, including a layout review of the forms at four screen sizes | 16 automated + 11 manual |
-| Mobile (Android) | Manual smoke checklist on a physical Android phone | 20 checks ([06](06-mobile-smoke-checklist.md)). Partly executed: login works, but the app shows no account data (BUG-028), which blocks most remaining checks |
+| Mobile (Android) | Manual smoke checklist on a physical Android phone | 20 checks ([mobile checklist](2c-mobile-test-checklist.md)). Partly executed: login works, but the app shows no account data (BUG-028), which blocks most remaining checks |
 | Exploratory | 6 session-based charters (≈ 5 hours) | Found BUG-001, BUG-002 and most UI findings |
 
 Effort followed the risk analysis: about 60% on money correctness, duplicate execution, KYC gating and authorization (R1 to R5).
 
 ## 3. Results of the automated run
 
-Main run of all 135 tests on 2026-12-06 against the dev environment (33 minutes, 2 workers), plus a targeted re-run of 24 tests the same day, after fixes to the tests themselves (explained below). The latest result of each test is used. Full per-test table: [02b-automated-run-results.md](02b-automated-run-results.md). The HTML report (`npm run report`) shows the main run.
+Main run of all 135 tests on 2026-12-06 against the dev environment (33 minutes, 2 workers), plus a targeted re-run of 24 tests the same day, after fixes to the tests themselves (explained below). The latest result of each test is used. Full per-test table: [2b-automated-test-results.md](2b-automated-test-results.md). The HTML report (`npm run report`) shows the main run.
 
 | Total | ✅ Passed | ❌ Failed: reproduces a known bug | ❌ Failed: other | Skipped |
 |:-:|:-:|:-:|:-:|:-:|
@@ -47,7 +49,7 @@ No test failed for any reason other than a known product defect, and none was sk
 How the suite reached this state:
 - The first full run (5 December) had 121 tests. **TC-AUTH-008** was skipped in it because it sat in a separate config project, which Playwright skips when an earlier project has any failure. That project was removed.
 - **11 tests were added** when every PRD requirement was traced to a test (FR-02, FR-03, FR-08, FR-23 receipts, FR-24 notifications). In their first run, TC-UI-012 failed because the *test* clicked Export before the detail panel had loaded. It now waits, as a user would (observation O-8).
-- A manual layout review of the web forms added **3 tests** (TC-UI-014 to -016). Two of them needed fixing because the *tests* were wrong (one measured a half-loaded form, one never filled a required field). See [02-test-cases.md](02-test-cases.md) M-11.
+- A manual layout review of the web forms added **3 tests** (TC-UI-014 to -016). Two of them needed fixing because the *tests* were wrong (one measured a half-loaded form, one never filled a required field). See [2-test-cases.md](2-test-cases.md) M-11.
 - In the main run, the browser tests' login helper didn't confirm that a login had worked. Late in the run, when the per-IP login limit refused a login, TC-UI-003 waited 10 minutes for a page it never reached, and the 6 browser tests after it didn't run. The helper now confirms the login and retries after the limit resets. Those tests, the other browser tests, and 8 KYC tests changed to share one account were re-run. That re-run created **no new accounts**: it logged in to existing test accounts (test strategy, test data section).
 
 **By area:**
@@ -71,7 +73,7 @@ How the suite reached this state:
 
 ## 4. Defects
 
-**26 open:** 1 Critical · 3 High · 12 Medium · 10 Low. One suspected defect (BUG-013, CSV formula injection) was **withdrawn** after verification showed the export already escapes formulas. Full reports: [03-bug-reports.md](03-bug-reports.md).
+**26 open:** 1 Critical · 3 High · 12 Medium · 10 Low. One suspected defect (BUG-013, CSV formula injection) was **withdrawn** after verification showed the export already escapes formulas. Full reports: [4a-bug-reports.md](4a-bug-reports.md).
 
 | Severity | Bugs |
 |---|---|
@@ -112,7 +114,7 @@ How the suite reached this state:
 | Scheduler on the real payday | Server clock can't be changed | Medium | Unit tests with an injectable clock |
 | Liveness strength | Sandbox accepts any image | High in production (fraud) | Verify production provider configuration |
 | Double-entry ledger internals (FR-27) | No ledger API; only derived balances visible | Medium | DB-level invariant job: Σ debits = Σ credits |
-| Mobile app checks beyond login | Blocked by BUG-028: with no account data shown, the money screens (Run Now, receipts, rules) can't be checked on the phone | High: the mobile app is one of two customer apps | Re-run [06-mobile-smoke-checklist.md](06-mobile-smoke-checklist.md) once BUG-028 is fixed |
+| Mobile app checks beyond login | Blocked by BUG-028: with no account data shown, the money screens (Run Now, receipts, rules) can't be checked on the phone | High: the mobile app is one of two customer apps | Re-run [2c-mobile-test-checklist.md](2c-mobile-test-checklist.md) once BUG-028 is fixed |
 | Performance and load | Shared environment | Unknown | k6 against a dedicated environment |
 | Failed-transfer alert and monthly summary emails (FR-24) | Transfers never fail in simulation; the summary needs a month to pass | Medium: users not told about a failed payment | Trigger both from a provider sandbox with fault injection, and a scheduler with an injectable clock |
 | Admin profile editing (FR-33) | One admin account is shared by every candidate | Low | Test in an isolated environment |
@@ -130,7 +132,7 @@ How the suite reached this state:
 - When a bug is fixed, its `@known-bug` test turns green: remove the tag so it becomes a permanent regression guard.
 - Ask product to resolve the PRD's internal contradictions found during testing: statement formats ("CSV or PDF" vs "CSV and PDF") and priority range (PRD 1–10 vs OpenAPI 1–100).
 
-**Re-test plan once fixes land:** run `npm run test:known-bugs` (expect the fixed bugs' tests to turn green), then the full suite, then repeat the BUG-001 web scenario by hand ([02-test-cases.md](02-test-cases.md) M-01).
+**Re-test plan once fixes land:** run `npm run test:known-bugs` (expect the fixed bugs' tests to turn green), then the full suite, then repeat the BUG-001 web scenario by hand ([2-test-cases.md](2-test-cases.md) M-01).
 
 ## 8. Exit criteria (strategy §7)
 
@@ -138,7 +140,7 @@ How the suite reached this state:
 |---|---|
 | 100% of P1 test cases executed | ✅ 52 of 52 executed |
 | Every Critical/High risk (R1 to R5) covered by at least one automated test | ✅ |
-| Every PRD requirement (FR-01 to FR-33) traced to tests, or excluded with a reason | ✅ ([02 §2.2](02-test-cases.md#22-requirement-traceability-prd--test-cases)) |
+| Every PRD requirement (FR-01 to FR-33) traced to tests, or excluded with a reason | ✅ ([test cases §2.2](2-test-cases.md#22-requirement-traceability-prd--test-cases)) |
 | All defects logged with steps, expected vs actual, severity and priority | ✅ 26 open, 1 withdrawn, 1 reclassified as an observation (plus observation O-1 withdrawn) |
 | Automated suite runs from a clean checkout with one command | ✅ `npm test` (setup in README) |
 | **Release criteria** (0 open Critical/High; Must-have FRs pass) | ❌ **Not met**: BUG-001, BUG-002, BUG-003, BUG-028 |

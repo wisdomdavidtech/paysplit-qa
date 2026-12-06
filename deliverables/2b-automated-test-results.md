@@ -1,4 +1,6 @@
-# Automated Run Results
+# PaySplit · Deliverable 2b: Automated Test Results
+
+*Part of the [PaySplit QA deliverables](../README.md#deliverables). Generated from the test results, never typed by hand.*
 
 Generated from `.cache/full-run-5.json + .cache/rerun-25.json` on 2026-12-06 13:34 UTC. Duration 33 min.
 
@@ -6,7 +8,7 @@ Generated from `.cache/full-run-5.json + .cache/rerun-25.json` on 2026-12-06 13:
 |---|---|---|---|---|
 | 135 | 110 | 25 | 0 | 0 |
 
-`@known-bug` tests assert the **correct** (PRD) behaviour, so they fail while the defect exists. See [03-bug-reports.md](03-bug-reports.md).
+`@known-bug` tests assert the **correct** (PRD) behaviour, so they fail while the defect exists. See [4a-bug-reports.md](4a-bug-reports.md).
 
 Re-run after the main run (the result shown is the latest): TC-KYC-001, TC-KYC-002, TC-KYC-003, TC-KYC-005, TC-KYC-006, TC-KYC-012, TC-KYC-013, TC-KYC-014, TC-UI-001, TC-UI-002, TC-UI-003, TC-UI-004, TC-UI-005, TC-UI-006, TC-UI-007, TC-UI-008, TC-UI-009, TC-UI-010, TC-UI-011, TC-UI-012, TC-UI-013, TC-UI-014, TC-UI-015, TC-UI-016.
 

@@ -12,7 +12,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 const inputs = args.filter((a) => a.endsWith('.json'));
 if (inputs.length === 0) inputs.push('test-results/results.json');
-const output = args.find((a) => a.endsWith('.md')) ?? 'docs/02b-automated-run-results.md';
+const output = args.find((a) => a.endsWith('.md')) ?? 'deliverables/2b-automated-test-results.md';
 const input = inputs.join(' + ');
 const report = JSON.parse(readFileSync(inputs[0], 'utf8')); // the main run: date and duration
 
@@ -62,7 +62,9 @@ const knownBugFails = rows.filter((r) => r.status === 'FAIL' && r.tags.includes(
 const otherFails = count('FAIL') - knownBugFails;
 
 const lines = [
-  '# Automated Run Results',
+  '# PaySplit · Deliverable 2b: Automated Test Results',
+  '',
+  '*Part of the [PaySplit QA deliverables](../README.md#deliverables). Generated from the test results, never typed by hand.*',
   '',
   `Generated from \`${input}\` on ${new Date(report.stats?.startTime ?? Date.now()).toISOString().slice(0, 16).replace('T', ' ')} UTC. Duration ${Math.round((report.stats?.duration ?? 0) / 60000)} min.`,
   '',
@@ -70,7 +72,7 @@ const lines = [
   `|---|---|---|---|---|`,
   `| ${rows.length} | ${count('PASS')} | ${knownBugFails} | ${otherFails} | ${count('SKIPPED')} |`,
   '',
-  '`@known-bug` tests assert the **correct** (PRD) behaviour, so they fail while the defect exists. See [03-bug-reports.md](03-bug-reports.md).',
+  '`@known-bug` tests assert the **correct** (PRD) behaviour, so they fail while the defect exists. See [4a-bug-reports.md](4a-bug-reports.md).',
   ...(rerunIds.size ? ['', `Re-run after the main run (the result shown is the latest): ${[...rerunIds].sort().join(', ')}.`] : []),
   ...(addedIds.size ? ['', `Added after the main run and run on their own: ${[...addedIds].sort().join(', ')}.`] : []),
   '',

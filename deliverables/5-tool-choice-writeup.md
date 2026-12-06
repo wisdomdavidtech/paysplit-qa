@@ -1,4 +1,6 @@
-# Tool-Choice Writeup
+# PaySplit · Deliverable 5: Tool-Choice Write-up
+
+*Part of the [PaySplit QA deliverables](../README.md#deliverables).*
 
 Every tool here was picked to answer one question: **what gives the most reliable evidence about money correctness and security, within 3 days, at zero cost?**
 

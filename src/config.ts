@@ -18,7 +18,7 @@ export const config = {
   adminEmail: process.env.ADMIN_EMAIL ?? '',
   adminPassword: process.env.ADMIN_PASSWORD ?? '',
 
-  // Sandbox identity number accepted by the KYC provider in test mode (see docs/01-test-strategy.md).
+  // Sandbox identity number accepted by the KYC provider in test mode (see deliverables/1-test-plan-and-strategy.md).
   sandboxBvn: process.env.SANDBOX_BVN ?? '22222222222',
 
   /** Password given to every generated PaySplit test user. Meets the documented policy. */

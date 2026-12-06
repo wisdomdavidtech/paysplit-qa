@@ -1,4 +1,6 @@
-# PaySplit: Bug Reports
+# PaySplit · Deliverable 4a: Bug Reports
+
+*Part of the [PaySplit QA deliverables](../README.md#deliverables).*
 
 | | |
 |---|---|
@@ -6,7 +8,7 @@
 | **Environment** | Shared dev environment. API `https://paysplit-be-dev-14573850302.europe-west1.run.app/api/v1` (`PaySplit API 1.0`), web app `paysplit-dev-fe-…run.app`, admin app `paysplit-admin-fe-dev-…run.app`. `PAYMENTS_SIMULATION=true` (transfers succeed instantly, provider references start with `sim:`) |
 | **Client** | Windows 11, Chromium 131 (Playwright 1.49.1), Node 24 |
 | **Test data** | Disposable users created by the test framework (mail.tm inboxes, sandbox BVN, synthetic selfie). No real person's data. Beneficiary account names returned by the bank lookup are **redacted** in this report and in the screenshots |
-| **Severity / priority scale** | Defined in [01-test-strategy.md §8](01-test-strategy.md#8-defect-management). Severity = impact; priority = urgency. They are set separately |
+| **Severity / priority scale** | Defined in [1-test-plan-and-strategy.md §8](1-test-plan-and-strategy.md#8-defect-management). Severity = impact; priority = urgency. They are set separately |
 | **Reproducing** | Every bug except BUG-019 (checked by hand with `curl`) and BUG-028 (found on a physical Android phone) has a linked automated test tagged `@known-bug`. `npm run test:known-bugs` reproduces them. Each test asserts the **correct** (PRD) behaviour, so it fails while the bug exists and turns green when it is fixed |
 
 Amounts are in naira (₦) for readability. The API itself works in **kobo** (₦1 = 100 kobo).
@@ -44,7 +46,7 @@ Amounts are in naira (₦) for readability. The API itself works in **kobo** (�
 | [BUG-027](#bug-027) | ~~No separate "Beneficiary name" field~~: **reclassified** as observation O-10 (a question for product, not a defect) | n/a | n/a | Beneficiaries | FR-12 | none |
 | [BUG-028](#bug-028) | The Android app shows a verified account with money as empty and unverified | **High** | P1 | Mobile app | FR-21, FR-05, FR-07, FR-22 | MOB-11 (manual) |
 
-**By severity:** 1 Critical · 3 High · 12 Medium · 10 Low = **26 open defects**. BUG-022 to BUG-024 were found when every PRD requirement was traced to a test, and BUG-025 and BUG-026 in a manual review of the web forms (a third finding there, BUG-027, was reclassified as observation O-10) (see [02-test-cases.md §2.2](02-test-cases.md#22-requirement-traceability-prd--test-cases)). BUG-013 was withdrawn after verification, and BUG-027 reclassified as an observation. Both are kept in the list so IDs stay stable and the decisions are visible.
+**By severity:** 1 Critical · 3 High · 12 Medium · 10 Low = **26 open defects**. BUG-022 to BUG-024 were found when every PRD requirement was traced to a test, and BUG-025 and BUG-026 in a manual review of the web forms (a third finding there, BUG-027, was reclassified as observation O-10) (see [2-test-cases.md §2.2](2-test-cases.md#22-requirement-traceability-prd--test-cases)). BUG-013 was withdrawn after verification, and BUG-027 reclassified as an observation. Both are kept in the list so IDs stay stable and the decisions are visible.
 
 ---
 
@@ -86,9 +88,9 @@ Amounts are in naira (₦) for readability. The API itself works in **kobo** (�
 | Savings (wallet) | ₦200,000 | ₦200,000 | (second run skipped: insufficient funds) |
 
 **Evidence:**
-- [Web: Split Rules "Allocated This Month" shows each beneficiary paid twice](../evidence/BUG-001-web-split-rules-allocated-twice.jpg)
-- [Admin: the user's Split tab shows the same double allocation](../evidence/BUG-001-admin-split-tab-double-allocation.jpg)
-- [Run Now dialog: "Percentage rules use the whole balance, so this can move more than a normal payday"](../evidence/BUG-001-run-now-dialog-splits-whole-balance.jpg). The dialog text shows this is the designed behaviour, which contradicts the PRD.
+- [Web: Split Rules "Allocated This Month" shows each beneficiary paid twice](evidence/BUG-001-web-split-rules-allocated-twice.jpg)
+- [Admin: the user's Split tab shows the same double allocation](evidence/BUG-001-admin-split-tab-double-allocation.jpg)
+- [Run Now dialog: "Percentage rules use the whole balance, so this can move more than a normal payday"](evidence/BUG-001-run-now-dialog-splits-whole-balance.jpg). The dialog text shows this is the designed behaviour, which contradicts the PRD.
 
 **Impact:** a family transfer of ₦100,000 goes out twice. Bank transfers can't be reversed by PaySplit; the user has to ask the recipient to return the money. Run Now is a primary button on the Split Rules page, and the double payment happens with no warning that a split already ran this cycle. Fees are charged twice as well.
 
@@ -149,7 +151,7 @@ Amounts are in naira (₦) for readability. The API itself works in **kobo** (�
 
 **Expected:** the admin can review the user's salary account and active rules, enter an amount, start a pay-in through the provider flow, and then inspect the resulting run (requested vs allocated per rule, skipped reasons, remaining salary, overall status).
 
-**Actual:** in **Manage Users**, an eligible user's row has a **Pay salary** button. Pressing it only shows the message *"Paying a salary from the admin isn't available yet."* No request is sent to the API, and the user's balance doesn't change ([screenshot](../evidence/BUG-003-admin-pay-salary-not-available.png), taken with one of our own test users). Users who already received money show a "Paid" label instead. The admin API exposes only read endpoints (`/admin/overview`, `/admin/users…`, `/admin/salary-payments…`), plus `POST /admin/auth/login` and `PATCH /admin/me`. The only way to credit a salary is the customer-side dev endpoint `POST /salary-account/simulate-credit`, called with the customer's own token. The API does compute pay-in **eligibility** (`payIn.eligible` and `payIn.reason` in `GET /admin/users`), but no action uses it.
+**Actual:** in **Manage Users**, an eligible user's row has a **Pay salary** button. Pressing it only shows the message *"Paying a salary from the admin isn't available yet."* No request is sent to the API, and the user's balance doesn't change ([screenshot](evidence/BUG-003-admin-pay-salary-not-available.png), taken with one of our own test users). Users who already received money show a "Paid" label instead. The admin API exposes only read endpoints (`/admin/overview`, `/admin/users…`, `/admin/salary-payments…`), plus `POST /admin/auth/login` and `PATCH /admin/me`. The only way to credit a salary is the customer-side dev endpoint `POST /salary-account/simulate-credit`, called with the customer's own token. The API does compute pay-in **eligibility** (`payIn.eligible` and `payIn.reason` in `GET /admin/users`), but no action uses it.
 
 **Impact:** FR-32's purpose (*"test the end-to-end salary and split flow"* through the real provider event flow) can't be met. The simulate endpoint bypasses the provider event path that FR-32 requires.
 
@@ -398,7 +400,7 @@ Stored XSS was tested and **not** found (TC-UI-002 passes). This is hardening, n
 
 **Expected:** a review listing each rule that will run, its destination and the expected amount, plus the remaining salary, before the user confirms.
 
-**Actual:** a generic dialog: *"Run your split now? Your active rules will run on your current salary account balance. Percentage rules use the whole balance, so this can move more than a normal payday."* It has Cancel and Run Now buttons, but no rules and no amounts. ([screenshot](../evidence/BUG-001-run-now-dialog-splits-whole-balance.jpg))
+**Actual:** a generic dialog: *"Run your split now? Your active rules will run on your current salary account balance. Percentage rules use the whole balance, so this can move more than a normal payday."* It has Cancel and Run Now buttons, but no rules and no amounts. ([screenshot](evidence/BUG-001-run-now-dialog-splits-whole-balance.jpg))
 
 **Impact:** together with BUG-001, the user can't see that confirming will pay beneficiaries a second time.
 
@@ -669,7 +671,7 @@ curl -sI -H "Origin: https://evil.example" https://paysplit-be-dev-14573850302.e
 
 **Expected:** "Wallet Name", "Select Category" and "Bank Name" are fully visible, like the labels below them.
 
-**Actual:** the top half of each of those three labels is missing ([wallet form](../evidence/BUG-025-wallet-form-labels-cut-off.png), [beneficiary form](../evidence/BUG-025-beneficiary-form-bank-name-cut-off.png)). Scrolling inside the dialog doesn't help, and neither does zooming out. Seen at 1920×1080, 1366×768 and 1280×720, and on a 390-pixel-wide phone-sized window.
+**Actual:** the top half of each of those three labels is missing ([wallet form](evidence/BUG-025-wallet-form-labels-cut-off.png), [beneficiary form](evidence/BUG-025-beneficiary-form-bank-name-cut-off.png)). Scrolling inside the dialog doesn't help, and neither does zooming out. Seen at 1920×1080, 1366×768 and 1280×720, and on a 390-pixel-wide phone-sized window.
 
 **Cause (from the page's structure):** the dialog header has a decorative white fade, an element positioned over the header with `absolute inset-0`, that extends over the first row of the form and paints white over the labels. It's an overlay, not overflowing content, which is why scrolling can't reveal them.
 
@@ -695,7 +697,7 @@ curl -sI -H "Origin: https://evil.example" https://paysplit-be-dev-14573850302.e
 
 **Expected:** the second button's label makes clear that the wallet is saved first, as in FR-09: "Save Wallet and Create Split Rule".
 
-**Actual:** the buttons read **Save** and **Create Rule** ([screenshot](../evidence/BUG-026-create-rule-button.png)). Pressing **Create Rule** does save the wallet ("… wallet created") and opens **Create Split Rule** with the new wallet selected, which is correct. But nothing on the button says the wallet will be saved, so a user filling in a wallet can reasonably think "Create Rule" skips or discards it.
+**Actual:** the buttons read **Save** and **Create Rule** ([screenshot](evidence/BUG-026-create-rule-button.png)). Pressing **Create Rule** does save the wallet ("… wallet created") and opens **Create Split Rule** with the new wallet selected, which is correct. But nothing on the button says the wallet will be saved, so a user filling in a wallet can reasonably think "Create Rule" skips or discards it.
 
 **Impact:** hesitation or confusion at a key setup step.
 
@@ -722,7 +724,7 @@ On review, it isn't a defect. The product does nothing wrong: like bank transfer
 | **Component** | Android app (DEV build from the APK link in the brief) |
 | **Requirement** | FR-21 (dashboard shows the salary account, balances, wallets, recent transactions and the correct setup prompts), FR-05 (displayed status reflects the authoritative result), FR-07 (salary account details shown), FR-22 (transaction history). Scope §7: the mobile app consumes the same API as the web app |
 | **Found by** | Manual testing on a physical Android phone (checklist item MOB-11, "dashboard numbers vs web app for the same account") |
-| **Linked test** | Manual: [06-mobile-smoke-checklist.md](06-mobile-smoke-checklist.md) MOB-11. Not automated (no device or emulator in the toolchain) |
+| **Linked test** | Manual: [2c-mobile-test-checklist.md](2c-mobile-test-checklist.md) MOB-11. Not automated (no device or emulator in the toolchain) |
 
 **Preconditions:** a test account (a mail.tm address) that, in the web app and through the API at the same moment, is KYC-verified with salary accounts issued (Sterling and Wema), a balance of ₦4,677,500, 2 wallets holding ₦5,383,950, and 13 transactions.
 
@@ -735,9 +737,9 @@ On review, it isn't a defect. The product does nothing wrong: like bank transfer
 
 **Actual:**
 - Login succeeds, but nothing about the account is shown.
-- **Home** ([screenshot](../evidence/BUG-028-mobile-home-empty.png)): balance **₦0**; *"No account number yet — Verify to get one"*; a **"Complete Onboarding: Verify your account to unlock splitting"** banner; salary partition, wallets and beneficiaries all ₦0.
-- **Destination** ([screenshot](../evidence/BUG-028-mobile-no-wallets.png)): *"No Wallet Yet"*.
-- **History** ([screenshot](../evidence/BUG-028-mobile-no-transactions.png)): *"No Transaction Yet"*.
+- **Home** ([screenshot](evidence/BUG-028-mobile-home-empty.png)): balance **₦0**; *"No account number yet — Verify to get one"*; a **"Complete Onboarding: Verify your account to unlock splitting"** banner; salary partition, wallets and beneficiaries all ₦0.
+- **Destination** ([screenshot](evidence/BUG-028-mobile-no-wallets.png)): *"No Wallet Yet"*.
+- **History** ([screenshot](evidence/BUG-028-mobile-no-transactions.png)): *"No Transaction Yet"*.
 - The greeting reads **"Hello, Cloudmechanic!"**, which is the part of the login email before the @. The web app greets the same account by its first name ("Mr"). This suggests the app never receives (or can't read) the user's profile, and builds the greeting from what was typed at login.
 
 **Impact:** on mobile, a verified user with money sees an empty, unverified account. They may believe their money is gone, or try to repeat KYC (identity attempts are limited to 3, see TC-KYC-007). Every mobile customer is affected, not just this account, unless the cause turns out to be account-specific.
