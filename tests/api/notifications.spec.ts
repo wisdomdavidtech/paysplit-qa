@@ -24,9 +24,9 @@ const bodies = new Map<string, string>();
 
 async function inbox(u: TestUser): Promise<Email[]> {
   const out: Email[] = [];
-  for (const m of await u.mailbox.messages()) {
+  for (const m of await u.mailbox!.messages()) {
     if (!bodies.has(m.id)) {
-      const raw = await u.mailbox.messageText(m.id);
+      const raw = await u.mailbox!.messageText(m.id);
       bodies.set(m.id, raw.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\s+/g, ' '));
     }
     out.push({ id: m.id, subject: m.subject ?? '', text: bodies.get(m.id)! });

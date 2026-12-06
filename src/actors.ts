@@ -18,7 +18,8 @@ export interface TestUser {
   password: string;
   token: string;
   api: ApiClient;
-  mailbox: Mailbox;
+  /** The throwaway inbox; only set for accounts created in this run (reused pool accounts have none). */
+  mailbox?: Mailbox;
 }
 
 export const CATEGORY = {

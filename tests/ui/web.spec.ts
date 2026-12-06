@@ -11,21 +11,35 @@ import { config } from '../../src/config';
 import { expect, test } from '../fixtures';
 import { BEN_RULE_NAME, loadUiUser, PERCENT_RULE_NAME, type UiUser, XSS_NAME } from './ui-data';
 
-/** Logs in through the real form. If the shared per-IP login limit answers 429, waits and retries. */
-async function uiLogin(page: Page, email: string, password: string) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Login' }).click();
+/**
+ * Logs in through the real form and CONFIRMS it worked by waiting for the dashboard.
+ * The environment limits logins per IP, so late in a full run the API can answer 429 (or not
+ * answer in time). Then it waits for the limit to reset and tries again. If it still can't get in,
+ * it fails fast with the reason, instead of letting the test wait 10 minutes for a page it never reached.
+ */
+async function uiLogin(page: Page, email: string, password: string, opts: { expectRefusal?: boolean } = {}) {
+  let lastStatus = 'no response';
   for (let attempt = 1; attempt <= 4; attempt++) {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Login' }).click();
     await page.locator('#login-email').fill(email);
     await page.locator('#login-password').fill(password);
     const response = page
       .waitForResponse((r) => /\/auth\/login/.test(r.url()) && r.request().method() === 'POST', { timeout: 30_000 })
       .catch(() => null);
     await page.getByRole('button', { name: 'Confirm' }).click();
-    if ((await response)?.status() !== 429) return;
-    await page.waitForTimeout(61_000);
+    const status = (await response)?.status();
+    lastStatus = status ? `HTTP ${status}` : 'no response within 30s';
+    if (status !== undefined && status !== 429) {
+      if (opts.expectRefusal) return; // e.g. the wrong-password test checks the error itself
+      // Verified users land on the dashboard; unverified ones may be sent to a verification page.
+      const landed = await page.waitForURL(/\/(dashboard|kyc|onboarding)/, { timeout: 30_000 }).then(() => true).catch(() => false);
+      if (landed) return;
+      break; // the API answered but the app didn't log in: retrying won't help
+    }
+    await page.waitForTimeout(61_000); // rate-limited or no answer: wait for the per-minute limit to reset
   }
-  throw new Error('UI login still rate-limited after 4 attempts');
+  throw new Error(`UI login did not get past the login form (last answer: ${lastStatus})`);
 }
 
 test.describe('Web app: verified user with money', () => {
@@ -207,7 +221,7 @@ test.describe('Web app: verified user with money', () => {
 
 test.describe('Web app: login and unverified state', () => {
   test('TC-UI-005 wrong password shows an error and stays on the login form @p1', async ({ page, sharedRegisteredUser: u }) => {
-    await uiLogin(page, u.email, 'Wrong!Pass123');
+    await uiLogin(page, u.email, 'Wrong!Pass123', { expectRefusal: true });
     await expect(page.getByText(/invalid email or password/i)).toBeVisible();
     await expect(page).not.toHaveURL(/\/dashboard/);
   });

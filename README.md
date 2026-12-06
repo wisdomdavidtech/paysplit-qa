@@ -2,7 +2,7 @@
 
 QA assessment deliverable for **PaySplit**, an automatic salary-splitting product (web, mobile, admin and one shared REST API).
 
-> **Verdict: NO-GO for real money.** One Critical and two High defects are open. Most important: pressing **Run Now** after the automatic split pays every beneficiary a second time (BUG-001). Details are in the [test summary report](docs/04-test-summary-report.md).
+> **Verdict: NO-GO for real money.** One Critical and three High defects are open. Most important: pressing **Run Now** after the automatic split pays every beneficiary a second time (BUG-001). Details are in the [test summary report](docs/04-test-summary-report.md).
 
 ## Deliverables
 
@@ -11,7 +11,7 @@ QA assessment deliverable for **PaySplit**, an automatic salary-splitting produc
 | 1 | Test strategy and plan (risk analysis, scope, approach, entry/exit criteria) | [docs/01-test-strategy.md](docs/01-test-strategy.md) |
 | 2 | Test-case set (135 automated + manual; every PRD requirement traced) | [docs/02-test-cases.md](docs/02-test-cases.md) |
 | 2b | Results of the latest automated run (generated, not hand-typed) | [docs/02b-automated-run-results.md](docs/02b-automated-run-results.md) |
-| 3 | Bug reports (25 open, 1 withdrawn, 1 reclassified) with evidence | [docs/03-bug-reports.md](docs/03-bug-reports.md), [evidence/](evidence/) |
+| 3 | Bug reports (26 open, 1 withdrawn, 1 reclassified) with evidence | [docs/03-bug-reports.md](docs/03-bug-reports.md), [evidence/](evidence/) |
 | 4 | Test summary report and quality verdict | [docs/04-test-summary-report.md](docs/04-test-summary-report.md) |
 | 5 | Tool-choice write-up | [docs/05-tool-choice.md](docs/05-tool-choice.md) |
 | 6 | Mobile manual smoke checklist | [docs/06-mobile-smoke-checklist.md](docs/06-mobile-smoke-checklist.md) |
@@ -84,7 +84,7 @@ See [docs/04-test-summary-report.md](docs/04-test-summary-report.md) for the ful
 
 | | |
 |---|---|
-| Open defects | 25 (1 Critical, 2 High, 12 Medium, 10 Low); 1 suspected defect and 1 observation withdrawn after re-checking |
+| Open defects | 26 (1 Critical, 3 High, 12 Medium, 10 Low); 1 suspected defect and 1 observation withdrawn after re-checking |
 | Strong areas | Cross-user authorization, KYC gating of money movement, rounding, priority order, insufficient-funds handling, ledger and CSV reconciliation, concurrency on Run Now and wallet moves, notifications sent once without leaking secrets |
 | Weak areas | Duplicate execution (Run Now, repeated credits), missing admin capabilities, web transaction views, receipts and form layout, security hardening |
 
@@ -92,3 +92,4 @@ See [docs/04-test-summary-report.md](docs/04-test-summary-report.md) for the ful
 
 - Tested against the shared **dev** environment with `PAYMENTS_SIMULATION=true`, so real transfer failures and retries could not be exercised (listed as residual risks).
 - The environment is shared with other people. Tests only touch data they create. Personal data visible in admin views was never copied into these documents.
+- **Test accounts:** every account the suite creates is named "Qa Tester" with an email starting `psqa` (a disposable mail.tm inbox). Tests reuse existing accounts wherever a clean state isn't needed (an account pool: run `npx tsx scripts/account-pool.ts` once to fill it from the admin API), and a full run creates about 30. PaySplit offers no way to delete accounts, so please run the full suite sparingly. To check one area, run a single test: `npx playwright test -g "TC-ENG-004"`.

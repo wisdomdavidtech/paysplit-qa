@@ -7,7 +7,7 @@
 | **Client** | Windows 11, Chromium 131 (Playwright 1.49.1), Node 24 |
 | **Test data** | Disposable users created by the test framework (mail.tm inboxes, sandbox BVN, synthetic selfie). No real person's data. Beneficiary account names returned by the bank lookup are **redacted** in this report and in the screenshots |
 | **Severity / priority scale** | Defined in [01-test-strategy.md §8](01-test-strategy.md#8-defect-management). Severity = impact; priority = urgency. They are set separately |
-| **Reproducing** | Every bug except BUG-019 (checked by hand with `curl`) has a linked automated test tagged `@known-bug`. `npm run test:known-bugs` reproduces them. Each test asserts the **correct** (PRD) behaviour, so it fails while the bug exists and turns green when it is fixed |
+| **Reproducing** | Every bug except BUG-019 (checked by hand with `curl`) and BUG-028 (found on a physical Android phone) has a linked automated test tagged `@known-bug`. `npm run test:known-bugs` reproduces them. Each test asserts the **correct** (PRD) behaviour, so it fails while the bug exists and turns green when it is fixed |
 
 Amounts are in naira (₦) for readability. The API itself works in **kobo** (₦1 = 100 kobo).
 
@@ -42,8 +42,9 @@ Amounts are in naira (₦) for readability. The API itself works in **kobo** (�
 | [BUG-025](#bug-025) | The first field labels of the wallet and beneficiary forms are cut off by the dialog header | Low | P2 | Web UI | §10.7, §11.3 | TC-UI-014 |
 | [BUG-026](#bug-026) | The wallet form's "Create Rule" button doesn't say that it also saves the wallet | Low | P3 | Web UI | FR-09 | TC-UI-016 |
 | [BUG-027](#bug-027) | ~~No separate "Beneficiary name" field~~: **reclassified** as observation O-10 (a question for product, not a defect) | n/a | n/a | Beneficiaries | FR-12 | none |
+| [BUG-028](#bug-028) | The Android app shows a verified account with money as empty and unverified | **High** | P1 | Mobile app | FR-21, FR-05, FR-07, FR-22 | MOB-11 (manual) |
 
-**By severity:** 1 Critical · 2 High · 12 Medium · 10 Low = **25 open defects**. BUG-022 to BUG-024 were found when every PRD requirement was traced to a test, and BUG-025 and BUG-026 in a manual review of the web forms (a third finding there, BUG-027, was reclassified as observation O-10) (see [02-test-cases.md §2.2](02-test-cases.md#22-requirement-traceability-prd--test-cases)). BUG-013 was withdrawn after verification, and BUG-027 reclassified as an observation. Both are kept in the list so IDs stay stable and the decisions are visible.
+**By severity:** 1 Critical · 3 High · 12 Medium · 10 Low = **26 open defects**. BUG-022 to BUG-024 were found when every PRD requirement was traced to a test, and BUG-025 and BUG-026 in a manual review of the web forms (a third finding there, BUG-027, was reclassified as observation O-10) (see [02-test-cases.md §2.2](02-test-cases.md#22-requirement-traceability-prd--test-cases)). BUG-013 was withdrawn after verification, and BUG-027 reclassified as an observation. Both are kept in the list so IDs stay stable and the decisions are visible.
 
 ---
 
@@ -711,6 +712,42 @@ On review, it isn't a defect. The product does nothing wrong: like bank transfer
 
 ---
 
+<a id="bug-028"></a>
+## BUG-028: The Android app shows a verified account with money as empty and unverified
+
+| | |
+|---|---|
+| **Severity** | **High**: the mobile app, one of the two customer apps, shows none of the user's money or setup, and tells a verified user to verify again |
+| **Priority** | P1 for any mobile release |
+| **Component** | Android app (DEV build from the APK link in the brief) |
+| **Requirement** | FR-21 (dashboard shows the salary account, balances, wallets, recent transactions and the correct setup prompts), FR-05 (displayed status reflects the authoritative result), FR-07 (salary account details shown), FR-22 (transaction history). Scope §7: the mobile app consumes the same API as the web app |
+| **Found by** | Manual testing on a physical Android phone (checklist item MOB-11, "dashboard numbers vs web app for the same account") |
+| **Linked test** | Manual: [06-mobile-smoke-checklist.md](06-mobile-smoke-checklist.md) MOB-11. Not automated (no device or emulator in the toolchain) |
+
+**Preconditions:** a test account (a mail.tm address) that, in the web app and through the API at the same moment, is KYC-verified with salary accounts issued (Sterling and Wema), a balance of ₦4,677,500, 2 wallets holding ₦5,383,950, and 13 transactions.
+
+**Steps:**
+1. Install the APK and open it.
+2. Log in with the same email and password as the web app.
+3. Look at **Home**, **Destination** and **History**.
+
+**Expected:** the same account as the web app: the user's first name, the verified status, the salary account number, the balance, the two wallets, and the transaction history.
+
+**Actual:**
+- Login succeeds, but nothing about the account is shown.
+- **Home** ([screenshot](../evidence/BUG-028-mobile-home-empty.png)): balance **₦0**; *"No account number yet — Verify to get one"*; a **"Complete Onboarding: Verify your account to unlock splitting"** banner; salary partition, wallets and beneficiaries all ₦0.
+- **Destination** ([screenshot](../evidence/BUG-028-mobile-no-wallets.png)): *"No Wallet Yet"*.
+- **History** ([screenshot](../evidence/BUG-028-mobile-no-transactions.png)): *"No Transaction Yet"*.
+- The greeting reads **"Hello, Cloudmechanic!"**, which is the part of the login email before the @. The web app greets the same account by its first name ("Mr"). This suggests the app never receives (or can't read) the user's profile, and builds the greeting from what was typed at login.
+
+**Impact:** on mobile, a verified user with money sees an empty, unverified account. They may believe their money is gone, or try to repeat KYC (identity attempts are limited to 3, see TC-KYC-007). Every mobile customer is affected, not just this account, unless the cause turns out to be account-specific.
+
+**Notes for developers:** the API returns the correct data for this account (the web app shows it, and the automated API tests cover these endpoints). So the likely cause is in the app: requests to profile, KYC status, salary account, wallets or transactions failing silently, pointing at a different environment, or expecting a different response shape (for example, `GET /wallets` returns a plain list while `GET /transactions` returns `{ data, pagination }`). An Android network log from login onwards will show which.
+
+**Suggested fix:** show an error state when data fails to load, instead of empty defaults, and fix the failing request or parsing.
+
+---
+
 ## Observations (not defects, or outside what could be proven here)
 
 | # | Observation | Recommendation |
@@ -725,3 +762,4 @@ On review, it isn't a defect. The product does nothing wrong: like bank transfer
 | O-8 | The receipt is built from whatever the detail panel has loaded. Once, when Export was pressed straight after the panel opened, the receipt lacked the bank, narration and fee lines. It happened in one automated run and could not be made to happen on demand, so it is not reported as a defect | Build the receipt from the transaction record (`GET /transactions/{id}`), or disable Export until the detail has loaded |
 | O-9 | The beneficiary account lookup is a **live bank name enquiry**, even in this dev environment: a real account number returns the real holder's name (seen with the tester's own accounts at several banks). That is normal for Nigerian bank apps, but it means the test beneficiaries point at real people's accounts, and every name returned is real personal data. Payments are simulated, so nothing is ever sent | Names are redacted in every report and screenshot. Product: rate-limit lookups per user to prevent mass name harvesting, and confirm the dev environment should use a live lookup |
 | O-10 | The PRD (FR-12, §10.7) asks for a user-entered **Beneficiary name** as well as the looked-up account name. The product (web form and API) uses only the looked-up account name, which it saves and shows everywhere. The product's design is reasonable, and arguably safer, so this is a requirement question, not a defect (first logged as BUG-027) | Product owner to decide: add an optional nickname field, or update the PRD |
+| O-11 | There is **no way to delete or close a user account**: no customer endpoint (the only user-related delete removes the profile picture) and no admin action. FR-25 mentions account closure "following the applicable policy". In a shared test environment this also means test accounts pile up: this assessment's automated runs created about 320 accounts, all named "Qa Tester" with emails starting `psqa` | Product: define and build account closure (FR-25). Environment owners: our test accounts can be removed in one query by that name and email prefix |

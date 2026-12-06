@@ -31,7 +31,7 @@ test.describe('KYC gating: unverified users', () => {
   // Design note: "allowed" and "blocked" checks live in separate tests on purpose. When they were
   // combined, the beneficiary defect (BUG-017) stopped the test before the far more important
   // "money is blocked" assertions ran, so a security regression could have hidden behind it.
-  test('TC-KYC-001 unverified user can configure income and wallets but cannot receive salary, run splits or move money @p1', async ({ freshRegisteredUser: u }) => {
+  test('TC-KYC-001 unverified user can configure income and wallets but cannot receive salary, run splits or move money @p1', async ({ sharedUnverifiedUser: u }) => {
     // Allowed before KYC (FR-06): configuration and viewing.
     expectStatus(await u.api.put('/setup/income', { employerName: 'QA Ltd', monthlyAmount: 1_000_000, paydayDay: 28 }), 200, 'set income');
     const w = await createWallet(u, 'Pre-KYC wallet');
@@ -39,7 +39,7 @@ test.describe('KYC gating: unverified users', () => {
     await expectMoneyActionsBlocked(u, w.id);
   });
 
-  test('TC-KYC-012 [BUG-017] unverified user can add a beneficiary (FR-06) @p2 @known-bug', async ({ freshRegisteredUser: u }) => {
+  test('TC-KYC-012 [BUG-017] unverified user can add a beneficiary (FR-06) @p2 @known-bug', async ({ sharedUnverifiedUser: u }) => {
     // FR-06 lists "add or edit Beneficiary details" among actions allowed before KYC approval;
     // only paying a beneficiary is restricted.
     expectStatus(
@@ -49,14 +49,16 @@ test.describe('KYC gating: unverified users', () => {
     );
   });
 
-  test('TC-KYC-002 unverified user cannot create an ACTIVE split rule @p1', async ({ freshRegisteredUser: u }) => {
+  test('TC-KYC-002 unverified user cannot create an ACTIVE split rule @p1', async ({ sharedUnverifiedUser: u }) => {
     const w = await createWallet(u, 'Gate');
     const r = await createRule(u, { priority: 1, method: 'percentage', value: 10, walletId: w.id, status: 'active' });
     expectStatus(r, 403);
-    expect((await u.api.get('/split-rules')).body.pagination.total).toBe(0);
+    // The account is shared with other refused-action tests, so check what matters: no ACTIVE rule exists.
+    const rules = (await u.api.get('/split-rules')).body.data as Array<{ status: string }>;
+    expect(rules.filter((x) => x.status === 'active'), 'no active rule was created before KYC').toHaveLength(0);
   });
 
-  test('TC-KYC-003 [BUG-005] unverified user can save a DRAFT (paused) split rule (FR-06) @p2 @known-bug', async ({ freshRegisteredUser: u }) => {
+  test('TC-KYC-003 [BUG-005] unverified user can save a DRAFT (paused) split rule (FR-06) @p2 @known-bug', async ({ sharedUnverifiedUser: u }) => {
     const w = await createWallet(u, 'Draft');
     const r = await createRule(u, { priority: 1, method: 'percentage', value: 10, walletId: w.id, status: 'paused' });
     // FR-06: before KYC approval users may "create or edit draft split rules";
@@ -76,7 +78,7 @@ test.describe('KYC gating: partial verification and step order', () => {
     expect((await u.api.get('/salary-account')).body.status).not.toBe('active');
   });
 
-  test('TC-KYC-005 liveness cannot be completed before identity verification @p1', async ({ freshRegisteredUser: u }) => {
+  test('TC-KYC-005 liveness cannot be completed before identity verification @p1', async ({ sharedUnverifiedUser: u }) => {
     expectStatus(await u.api.put('/kyc/profile', { countryCode: 'NG', phoneNumber: '+2348031234567' }), 200);
     const live = await u.api.call('POST', '/kyc/liveness', {
       multipart: { selfie: { name: 'selfie.png', mimeType: 'image/png', buffer: syntheticPng() } },
@@ -85,7 +87,7 @@ test.describe('KYC gating: partial verification and step order', () => {
     expect((await u.api.get('/kyc/status')).body.kycStatus).not.toBe('approved');
   });
 
-  test('TC-KYC-006 malformed BVN/NIN values are rejected without consuming an attempt @p2', async ({ freshRegisteredUser: u }) => {
+  test('TC-KYC-006 malformed BVN/NIN values are rejected without consuming an attempt @p2', async ({ sharedUnverifiedUser: u }) => {
     expectStatus(await u.api.put('/kyc/profile', { countryCode: 'NG', phoneNumber: '+2348031234567' }), 200);
     for (const body of [
       { method: 'bvn', idNumber: '2222222222' }, // 10 digits
@@ -160,7 +162,7 @@ test.describe('KYC: approved users', () => {
 
 test.describe('Onboarding: profile and progress (FR-02, FR-03)', () => {
   // A Nigerian mobile number is +234 followed by 10 digits (local form: 0 followed by 10 digits).
-  test('TC-KYC-013 malformed Nigerian phone numbers are rejected: too short, letters, foreign, empty (FR-03) @p2', async ({ freshRegisteredUser: u }) => {
+  test('TC-KYC-013 malformed Nigerian phone numbers are rejected: too short, letters, foreign, empty (FR-03) @p2', async ({ sharedUnverifiedUser: u }) => {
     for (const phoneNumber of ['+2348031234567', '08031234567']) {
       expectStatus(await u.api.put('/kyc/profile', { countryCode: 'NG', phoneNumber }), 200, `valid ${phoneNumber}`);
     }
@@ -171,7 +173,7 @@ test.describe('Onboarding: profile and progress (FR-02, FR-03)', () => {
     expectStatus(await u.api.patch('/users/me', { phoneNumber: '12345' }), [400, 422], 'profile edit applies the same rule');
   });
 
-  test('TC-KYC-014 [BUG-022] phone numbers with too many digits are rejected (FR-03) @p3 @known-bug', async ({ freshRegisteredUser: u }) => {
+  test('TC-KYC-014 [BUG-022] phone numbers with too many digits are rejected (FR-03) @p3 @known-bug', async ({ sharedUnverifiedUser: u }) => {
     // Boundary-value analysis: one digit short is rejected (TC-KYC-013), so one digit long must be too.
     expect.soft((await u.api.put('/kyc/profile', { countryCode: 'NG', phoneNumber: '+23480312345678' })).status, '+234 + 11 digits').toBeGreaterThanOrEqual(400);
     expect.soft((await u.api.put('/kyc/profile', { countryCode: 'NG', phoneNumber: '080312345678' })).status, 'local form with 11 digits after the 0').toBeGreaterThanOrEqual(400);

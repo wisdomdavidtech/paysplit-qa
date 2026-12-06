@@ -17,8 +17,9 @@
 > PaySplit's core promise is "your salary is split once, correctly, automatically". That promise is broken:
 > - **BUG-001 (Critical):** after the automatic split, pressing **Run Now** executes every rule again on the remaining balance. In the brief's own ₦600,000 example, two presses sent an extra **₦150,000** to family beneficiaries (plus fees) and moved an extra ₦21,071 into a wallet. Bank transfers can't be recalled by PaySplit.
 > - **BUG-002 (High):** a second salary credit in the same pay cycle repeats every fixed transfer.
+> - **BUG-028 (High):** the Android app shows a verified user with money as an empty, unverified account (₦0, no account number, "Complete Onboarding"), while the web app shows the same account correctly.
 >
-> **Go conditions:** BUG-001 and BUG-002 fixed and re-tested (TC-IDEM-001 and TC-IDEM-002 green); BUG-003 (admin pay-in, a Must-have) delivered or formally waived; regression suite green; residual risks in §6 accepted by product and engineering.
+> **Go conditions:** BUG-001 and BUG-002 fixed and re-tested (TC-IDEM-001 and TC-IDEM-002 green); BUG-003 (admin pay-in, a Must-have) delivered or formally waived; BUG-028 fixed before the Android app is released, then the mobile checklist re-run; regression suite green; residual risks in §6 accepted by product and engineering.
 
 The foundations are much better than the verdict suggests. Access control, KYC gating of money movement, the arithmetic of the split engine, and ledger consistency all held up under targeted attack. The release blockers are concentrated in **one area** (duplicate-execution control), which is fixable with a clear design (see §7).
 
@@ -28,25 +29,26 @@ The foundations are much better than the verdict suggests. Access control, KYC g
 |---|---|---|
 | API | Automated (Playwright + TypeScript): business rules, money invariants, concurrency, security, notifications and email | 119 cases |
 | Web and admin UI | Automated smoke + manual exploratory checks, including a layout review of the forms at four screen sizes | 16 automated + 11 manual |
-| Mobile (Android) | Manual smoke checklist prepared for a physical device | 20 checks ([06](06-mobile-smoke-checklist.md)); not executed in this cycle |
+| Mobile (Android) | Manual smoke checklist on a physical Android phone | 20 checks ([06](06-mobile-smoke-checklist.md)). Partly executed: login works, but the app shows no account data (BUG-028), which blocks most remaining checks |
 | Exploratory | 6 session-based charters (≈ 5 hours) | Found BUG-001, BUG-002 and most UI findings |
 
 Effort followed the risk analysis: about 60% on money correctness, duplicate execution, KYC gating and authorization (R1 to R5).
 
 ## 3. Results of the automated run
 
-Full run of all 132 tests on 2026-12-05 against the dev environment, 26 minutes, 2 workers. It is the same run as the HTML report (`npm run report`). Full per-test table: [02b-automated-run-results.md](02b-automated-run-results.md).
+Main run of all 135 tests on 2026-12-06 against the dev environment (33 minutes, 2 workers), plus a targeted re-run of 24 tests the same day, after fixes to the tests themselves (explained below). The latest result of each test is used. Full per-test table: [02b-automated-run-results.md](02b-automated-run-results.md). The HTML report (`npm run report`) shows the main run.
 
 | Total | ✅ Passed | ❌ Failed: reproduces a known bug | ❌ Failed: other | Skipped |
 |:-:|:-:|:-:|:-:|:-:|
-| 132 | 109 | 23 | 0 | 0 |
+| 135 | 110 | 25 | 0 | 0 |
 
-No test failed for any reason other than a known product defect, and none was skipped. Each of the 23 failures was checked: every one fails on the assertion for its own bug.
+No test failed for any reason other than a known product defect, and none was skipped. Each of the 25 failures was checked: every one fails on the assertion for its own bug.
 
-How the suite reached this state (earlier runs the same day):
-- The first full run had 121 tests. **TC-AUTH-008** was skipped in it because it sat in a separate config project, which Playwright skips when an earlier project has any failure. That project was removed.
-- **11 tests were added** when every PRD requirement was traced to a test (FR-02, FR-03, FR-08, FR-23 receipts, FR-24 notifications). In their first run, TC-UI-012 failed because the *test* clicked Export before the detail panel had finished loading. The test now waits for the panel, as a user would (observation O-8).
-- This run includes all of those changes, in one go.
+How the suite reached this state:
+- The first full run (5 December) had 121 tests. **TC-AUTH-008** was skipped in it because it sat in a separate config project, which Playwright skips when an earlier project has any failure. That project was removed.
+- **11 tests were added** when every PRD requirement was traced to a test (FR-02, FR-03, FR-08, FR-23 receipts, FR-24 notifications). In their first run, TC-UI-012 failed because the *test* clicked Export before the detail panel had loaded. It now waits, as a user would (observation O-8).
+- A manual layout review of the web forms added **3 tests** (TC-UI-014 to -016). Two of them needed fixing because the *tests* were wrong (one measured a half-loaded form, one never filled a required field). See [02-test-cases.md](02-test-cases.md) M-11.
+- In the main run, the browser tests' login helper didn't confirm that a login had worked. Late in the run, when the per-IP login limit refused a login, TC-UI-003 waited 10 minutes for a page it never reached, and the 6 browser tests after it didn't run. The helper now confirms the login and retries after the limit resets. Those tests, the other browser tests, and 8 KYC tests changed to share one account were re-run. That re-run created **no new accounts**: it logged in to existing test accounts (test strategy, test data section).
 
 **By area:**
 
@@ -63,18 +65,18 @@ How the suite reached this state (earlier runs the same day):
 | Beneficiaries | 4 | 4 | 0 | 0 | 0 |
 | Notifications & email | 4 | 3 | 1 | 0 | 0 |
 | Admin | 8 | 5 | 3 | 0 | 0 |
-| Web & admin UI | 13 | 6 | 7 | 0 | 0 |
+| Web & admin UI | 16 | 7 | 9 | 0 | 0 |
 
 **Reading the numbers:** a `@known-bug` test asserts the *correct* behaviour from the PRD, so it fails while its defect is open. Those failures are the bugs, confirmed automatically on every run. Every other test passing means the behaviour it checks is correct today.
 
 ## 4. Defects
 
-**25 open:** 1 Critical · 2 High · 12 Medium · 10 Low. One suspected defect (BUG-013, CSV formula injection) was **withdrawn** after verification showed the export already escapes formulas. Full reports: [03-bug-reports.md](03-bug-reports.md).
+**26 open:** 1 Critical · 3 High · 12 Medium · 10 Low. One suspected defect (BUG-013, CSV formula injection) was **withdrawn** after verification showed the export already escapes formulas. Full reports: [03-bug-reports.md](03-bug-reports.md).
 
 | Severity | Bugs |
 |---|---|
 | **Critical** | BUG-001 Run Now re-splits an already-split salary (beneficiaries paid twice) |
-| **High** | BUG-002 second credit in a pay cycle re-runs every fixed transfer · BUG-003 admin salary pay-in (Must-have FR-32) not implemented |
+| **High** | BUG-002 second credit in a pay cycle re-runs every fixed transfer · BUG-003 admin salary pay-in (Must-have FR-32) not implemented · BUG-028 Android app shows a verified account as empty and unverified |
 | **Medium** | BUG-004 no admin password reset · BUG-005 draft rules blocked before KYC · BUG-006 salary account name truncated to first name · BUG-010 no browser security headers · BUG-012 admin can't see split execution results · BUG-014 Run Now has no review of amounts · BUG-015 no PDF statement · BUG-016 admin token works on customer endpoints · BUG-017 beneficiaries blocked before KYC · BUG-020 no status/date filters or statement period · BUG-021 transaction detail lacks rule and provider reference · BUG-023 no receipt email for a transfer |
 | **Low** | BUG-007 empty run marked "failed" · BUG-008 skipped rule lacks available amount · BUG-009 misleading max-amount message · BUG-011 signup reveals existing accounts · BUG-018 priority range 1–100 instead of 1–10 · BUG-019 permissive CORS · BUG-022 too-long phone numbers accepted · BUG-024 receipt doesn't name the source account · BUG-025 form labels cut off by the dialog header · BUG-026 "Create Rule" button doesn't say it saves the wallet |
 
@@ -110,7 +112,7 @@ How the suite reached this state (earlier runs the same day):
 | Scheduler on the real payday | Server clock can't be changed | Medium | Unit tests with an injectable clock |
 | Liveness strength | Sandbox accepts any image | High in production (fraud) | Verify production provider configuration |
 | Double-entry ledger internals (FR-27) | No ledger API; only derived balances visible | Medium | DB-level invariant job: Σ debits = Σ credits |
-| Mobile app | Not executed in this cycle (checklist ready) | Medium: client-side only, the API rules are covered | Run [06-mobile-smoke-checklist.md](06-mobile-smoke-checklist.md) on a device |
+| Mobile app checks beyond login | Blocked by BUG-028: with no account data shown, the money screens (Run Now, receipts, rules) can't be checked on the phone | High: the mobile app is one of two customer apps | Re-run [06-mobile-smoke-checklist.md](06-mobile-smoke-checklist.md) once BUG-028 is fixed |
 | Performance and load | Shared environment | Unknown | k6 against a dedicated environment |
 | Failed-transfer alert and monthly summary emails (FR-24) | Transfers never fail in simulation; the summary needs a month to pass | Medium: users not told about a failed payment | Trigger both from a provider sandbox with fault injection, and a scheduler with an injectable clock |
 | Admin profile editing (FR-33) | One admin account is shared by every candidate | Low | Test in an isolated environment |
@@ -137,6 +139,6 @@ How the suite reached this state (earlier runs the same day):
 | 100% of P1 test cases executed | ✅ 52 of 52 executed |
 | Every Critical/High risk (R1 to R5) covered by at least one automated test | ✅ |
 | Every PRD requirement (FR-01 to FR-33) traced to tests, or excluded with a reason | ✅ ([02 §2.2](02-test-cases.md#22-requirement-traceability-prd--test-cases)) |
-| All defects logged with steps, expected vs actual, severity and priority | ✅ 25 open, 1 withdrawn, 1 reclassified as an observation (plus observation O-1 withdrawn) |
+| All defects logged with steps, expected vs actual, severity and priority | ✅ 26 open, 1 withdrawn, 1 reclassified as an observation (plus observation O-1 withdrawn) |
 | Automated suite runs from a clean checkout with one command | ✅ `npm test` (setup in README) |
-| **Release criteria** (0 open Critical/High; Must-have FRs pass) | ❌ **Not met**: BUG-001, BUG-002, BUG-003 |
+| **Release criteria** (0 open Critical/High; Must-have FRs pass) | ❌ **Not met**: BUG-001, BUG-002, BUG-003, BUG-028 |

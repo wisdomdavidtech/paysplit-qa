@@ -4,10 +4,28 @@
  * that is fast and reliable; the browser tests then check what the UI shows for it.
  */
 import { test as setup, expect } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
 import { createBeneficiary, createRule, createUser, createWallet, creditSalary, naira, setIncome } from '../../src/actors';
-import { BEN_RULE_NAME, PERCENT_RULE_NAME, saveUiUser, XSS_NAME } from './ui-data';
+import { loginExisting } from '../../src/pool';
+import { BEN_RULE_NAME, PERCENT_RULE_NAME, saveUiUser, UI_USER_FILE, XSS_NAME } from './ui-data';
+
+/** Reuses the UI user from an earlier run if it still has its rules and a split salary. */
+async function reuseSavedUiUser(): Promise<boolean> {
+  if (!existsSync(UI_USER_FILE)) return false;
+  const saved = JSON.parse(readFileSync(UI_USER_FILE, 'utf8'));
+  const u = await loginExisting(saved.email);
+  if (!u) return false;
+  const rules: any[] = (await u.api.get('/split-rules')).body.data ?? [];
+  const names = rules.map((r) => r.name);
+  const payouts: any[] = (await u.api.get('/transactions', { query: { type: 'beneficiary', limit: 5 } })).body.data ?? [];
+  const ready = [XSS_NAME, PERCENT_RULE_NAME, BEN_RULE_NAME].every((n) => names.includes(n)) && payouts.length > 0;
+  if (ready) saveUiUser({ id: u.id, email: u.email, password: u.password, token: u.token }); // fresh login token
+  await u.api.dispose();
+  return ready;
+}
 
 setup('create a verified UI user whose salary has been split', async () => {
+  if (await reuseSavedUiUser()) return; // no new account needed
   const u = await createUser('verified');
   await setIncome(u, naira(100_000));
   const w = await createWallet(u, 'UI wallet');
