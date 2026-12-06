@@ -1,0 +1,26 @@
+{
+  "name": "paysplit-qa",
+  "version": "1.0.0",
+  "description": "Risk-based QA test suite for PaySplit (API + UI), Playwright + TypeScript",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui",
+    "test:p1": "playwright test --grep @p1",
+    "test:regression": "playwright test --grep-invert @known-bug",
+    "test:known-bugs": "playwright test --grep @known-bug",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "explore": "tsx scripts/call.ts"
+  },
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "dotenv": "^16.4.7",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "private": true
+}
