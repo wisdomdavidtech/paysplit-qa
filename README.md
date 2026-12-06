@@ -40,7 +40,7 @@ npm test
 npm run report
 ```
 
-A full run takes about 25 minutes with 2 workers (the latest full run took 26). Almost all of that is the shared environment's throttling (about 10 sensitive requests per minute per IP), because every test creates and verifies its own users.
+A full run takes about 30 minutes with 2 workers (the latest full run took 33). Almost all of that is the shared environment's throttling (about 10 sensitive requests per minute per IP), because every test creates and verifies its own users.
 
 ## Useful commands
 
